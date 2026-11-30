@@ -84,6 +84,135 @@
   (function(){
     try {
       var q = new URLSearchParams(location.search);
+      var code = q.get('amb') || q.get('parrain') || 'MAISON123';
+      document.getElementById('amb').value = code.slice(0, 40).toUpperCase();
+    } catch (e) { document.getElementById('amb').value = 'MAISON123'; }
+  })();
+
+  var f = document.getElementById('f'), b = document.getElementById('b'), msg = document.getElementById('msg');
+  function erreur(t){ msg.className = 'msg err'; msg.textContent = t; }
+
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = function(id){ return (document.getElementById(id).value || '').trim(); };
+    var role = (document.querySelector('input[name=role]:checked') || {}).value || '';
+    var tel = v('tel').replace(/[^\d+]/g, '');
+    if (v('nom').length < 3) return erreur('Écrivez votre nom et votre prénom.');
+    if (tel.replace(/\D/g, '').length < 9) return erreur('Écrivez un numéro WhatsApp valide (9 chiffres au moins).');
+    if (!v('etab')) return erreur('Écrivez votre établissement.');
+    if (!v('classe')) return erreur('Écrivez votre classe ou votre niveau.');
+
+    var donnees = new URLSearchParams();
+    donnees.append(CHAMPS.role, role);
+    donnees.append(CHAMPS.nom, v('nom'));
+    donnees.append(CHAMPS.tel, tel);
+    donnees.append(CHAMPS.etab, v('etab'));
+    donnees.append(CHAMPS.classe, v('classe'));
+    donnees.append(CHAMPS.amb, v('amb').toUpperCase());
+
+    b.disabled = true; b.textContent = 'Envoi…'; msg.className = 'msg';
+    fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body: donnees })
+      .then(function(){
+        document.getElementById('carte').innerHTML =
+          '<div class="fini"><div class="grand">✅</div><h2>Inscription enregistrée !</h2>' +
+          '<p>Merci <b>' + v('nom').replace(/[<>&"]/g, '') + '</b>, votre inscription a bien été prise en compte.</p>' +
+          '<p>À partir de <b>mercredi</b>, vous pourrez payer, activer votre compte et accéder à tous les contenus. Vous recevrez vos identifiants sur WhatsApp au <b>' + tel + '</b>.</p>' +
+          '<p>Gardez ce lien : c\'est le même pour vous connecter.</p></div>';
+      })
+      .catch(function(){
+        b.disabled = false; b.textContent = "Je m'inscris";
+        erreur('La connexion a échoué. Vérifiez votre connexion Internet et réessayez.');
+      });
+  });
+</script>
+</body>
+</html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CP IA — Inscription</title>
+<meta name="description" content="CP IA : inscrivez-vous dès maintenant.">
+<meta name="theme-color" content="#2D55D0">
+<style>
+  :root{--bleu:#2D55D0;--bleu2:#1e3fa8;--fond:#f3f6fd;--texte:#1b2333;--gris:#5d6b82;--ok:#0f8a4f;--err:#c0262d;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fond);color:var(--texte);}
+  .haut{background:linear-gradient(135deg,var(--bleu),var(--bleu2));color:#fff;padding:28px 16px 64px;text-align:center}
+  .logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:26px;letter-spacing:.5px}
+  .logo span{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;color:var(--bleu);font-size:18px}
+  .haut h1{font-size:24px;margin:18px 0 8px}
+  .haut p{margin:0 auto;max-width:520px;opacity:.95;line-height:1.5}
+  .carte{background:#fff;max-width:520px;margin:-44px auto 24px;border-radius:18px;box-shadow:0 10px 30px rgba(20,40,100,.12);padding:22px 18px}
+  .bandeau{background:#fff7e0;border:1px solid #f2d47a;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-bottom:16px}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  label small{font-weight:400;color:var(--gris)}
+  input,select{width:100%;font-size:16px;padding:12px 12px;border:1.5px solid #cfd8ea;border-radius:12px;background:#fff;color:var(--texte)}
+  input:focus,select:focus{outline:none;border-color:var(--bleu);box-shadow:0 0 0 3px rgba(45,85,208,.15)}
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .roles input{display:none}
+  .roles label{margin:0;text-align:center;border:1.5px solid #cfd8ea;border-radius:12px;padding:10px 4px;font-weight:600;cursor:pointer;font-size:14px}
+  .roles input:checked + label{border-color:var(--bleu);background:#eaf0ff;color:var(--bleu)}
+  button{width:100%;margin-top:20px;font-size:17px;font-weight:700;padding:14px;border:0;border-radius:14px;background:var(--bleu);color:#fff;cursor:pointer}
+  button:disabled{opacity:.6}
+  .msg{margin-top:14px;font-size:15px;line-height:1.5;border-radius:12px;padding:12px;display:none}
+  .msg.ok{display:block;background:#e7f7ee;color:var(--ok)}
+  .msg.err{display:block;background:#fdeceb;color:var(--err)}
+  .fini{text-align:center;padding:10px 4px}
+  .fini .grand{font-size:46px}
+  .fini h2{margin:8px 0}
+  .fini p{color:var(--gris);line-height:1.5}
+  footer{text-align:center;color:var(--gris);font-size:13px;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header class="haut">
+  <div class="logo"><span>CP</span>CP IA</div>
+  <h1>Bienvenue ! 🎓</h1>
+  <p>La plateforme ouvre <b>très bientôt</b>. Inscrivez-vous dès maintenant : votre compte sera prêt à l'ouverture et vous recevrez vos identifiants sur <b>WhatsApp</b>.</p>
+</header>
+
+<main class="carte" id="carte">
+  <div class="bandeau">🔧 Nous terminons une mise à jour. Votre inscription est enregistrée dès maintenant, rien ne sera perdu.</div>
+  <form id="f" novalidate>
+    <label>Je suis</label>
+    <div class="roles">
+      <input type="radio" name="role" id="r1" value="Élève" checked><label for="r1">Élève</label>
+      <input type="radio" name="role" id="r2" value="Étudiant"><label for="r2">Étudiant</label>
+      <input type="radio" name="role" id="r3" value="Enseignant"><label for="r3">Enseignant</label>
+    </div>
+
+    <label for="nom">Nom et prénom</label>
+    <input id="nom" name="nom" autocomplete="name" required placeholder="Ex. : Ngono Marie">
+
+    <label for="tel">Numéro WhatsApp</label>
+    <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Ex. : 6 90 00 00 00">
+
+    <label for="etab">Établissement</label>
+    <input id="etab" name="etab" required placeholder="Ex. : Lycée de Biyem-Assi">
+
+    <label for="classe">Classe / niveau</label>
+    <input id="classe" name="classe" required placeholder="Ex. : Tle C, 1ère D, L1…">
+
+    <label for="amb">Code ambassadeur <small>(facultatif)</small></label>
+    <input id="amb" name="amb" autocapitalize="characters" placeholder="Ex. : VILLA123">
+
+    <button id="b" type="submit">Je m'inscris</button>
+    <div class="msg" id="msg"></div>
+  </form>
+</main>
+
+<footer>CP IA · Votre compte sera créé à l'ouverture de la plateforme, avec ce même lien.</footer>
+
+<script>
+  // Formulaire Google qui reçoit les inscriptions (champs « entry.* »)
+  var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSd8RBLxOa-N_j_ratEf4K2Utt2o0W66HZpNj0Eiuog7YqPSIg/formResponse";
+  var CHAMPS = { role: "entry.1702057884", nom: "entry.464288880", tel: "entry.1848829010", etab: "entry.2026448012", classe: "entry.1879808196", amb: "entry.1400897441" };
+
+  (function(){
+    try {
+      var q = new URLSearchParams(location.search);
       var code = q.get('amb') || q.get('parrain') || '';
       if (code) document.getElementById('amb').value = code.slice(0, 40).toUpperCase();
     } catch (e) {}
